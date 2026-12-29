@@ -231,12 +231,21 @@ function mark(){
   [...texts.children].forEach((a,i)=>a.classList.toggle('now',i===cur));
 }
 
+/* 音声の置き場所や名前が少し違っていても見つける */
+function places(i){
+  const f = EPISODES[i].audio.split('/').pop(), s = f.replace('wa.mp3','w.mp3'), a = [];
+  [f, s, i+'.mp3'].forEach(n=>['audio/','audio/audio/',''].forEach(d=>{ if(a.indexOf(d+n)<0) a.push(d+n); }));
+  return a;
+}
+let spots = [], spot = 0, wantPlay = false;
+
 function load(i, autoplay){
   if(i<0 || i>=EPISODES.length) return;
   try{audio.volume=1}catch(e){}
   cur = i;
   msg.textContent = '';
-  audio.src = EPISODES[i].audio;
+  spots = places(i); spot = 0; wantPlay = !!autoplay;
+  audio.src = spots[0];
   nowttl.textContent = EPISODES[i].no + '　' + EPISODES[i].title;
   mark();
   document.getElementById('ep'+i).scrollIntoView({behavior:'smooth', block:'start'});
@@ -246,7 +255,7 @@ function load(i, autoplay){
 document.getElementById('playall').onclick = ()=>{ load(0,true); };
 playBtn.onclick = ()=>{
   if(cur<0){ load(0,true); return; }
-  if(audio.paused) audio.play().catch(()=>{}); else audio.pause();
+  if(audio.paused){ wantPlay = true; audio.play().catch(()=>{}); } else audio.pause();
 };
 document.getElementById('prev').onclick = ()=>{ load(Math.max(0,cur-1),true); };
 document.getElementById('next').onclick = ()=>{ if(cur<EPISODES.length-1) load(cur+1,true); };
@@ -264,6 +273,11 @@ audio.addEventListener('ended', ()=>{
   else { playBtn.textContent='▶'; nowttl.textContent=NEXT_MSG; }
 });
 audio.addEventListener('error', ()=>{
+  if(cur>=0 && spot < spots.length-1){
+    spot++; audio.src = spots[spot];
+    if(wantPlay) audio.play().catch(()=>{});
+    return;
+  }
   if(cur>=0) msg.textContent = 'この話の音声はまだ入っていません（' + EPISODES[cur].audio + '）';
 });
 
